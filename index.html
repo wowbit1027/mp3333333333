@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiffany Kinetic Console</title>
+    <style>
+        :root {
+            --tiffany: #81D8D0;
+            --tiffany-dark: #6abcb4;
+            --bg: #f0f4f4;
+            --panel: #ffffff;
+            --text: #4a5553;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', 'Heiti TC', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .console-box {
+            width: 480px;
+            background: var(--panel);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 20px 20px 60px #d1d9d9, -20px -20px 60px #ffffff;
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+
+        /* 頂部動力儀表 */
+        .power-meter {
+            height: 60px;
+            border: 2px solid var(--tiffany);
+            border-radius: 15px;
+            margin-bottom: 25px;
+            position: relative;
+            overflow: hidden;
+            background: #fff;
+        }
+        #power-level {
+            height: 100%;
+            width: 0%;
+            background: var(--tiffany);
+            transition: width 0.1s ease;
+        }
+        .meter-label {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            line-height: 60px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: var(--tiffany-dark);
+            mix-blend-mode: difference;
+        }
+
+        /* 離散控制組 */
+        .discrete-section {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .label {
+            grid-column: span 5;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #999;
+            margin-bottom: 5px;
+            text-align: left;
+        }
+        .btn-unit {
+            background: #f8fbfb;
+            border: 1px solid #e0e8e8;
+            padding: 8px 0;
+            font-size: 0.7rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #888;
+        }
+        .btn-unit.active {
+            background: var(--tiffany);
+            color: white;
+            border-color: var(--tiffany);
+            box-shadow: 0 4px 10px rgba(129, 216, 208, 0.4);
+        }
+
+        /* 連續控制：進度條 */
+        .timeline-box {
+            background: #f8fbfb;
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            background: #e0e8e8;
+            border-radius: 2px;
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--tiffany);
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .time-display {
+            font-size: 1.8rem;
+            font-weight: 300;
+            color: var(--tiffany-dark);
+            margin: 10px 0;
+        }
+
+        .footer-hint {
+            font-size: 0.75rem;
+            color: #abb6b6;
+            line-height: 1.6;
+        }
+        kbd {
+            background: #fff;
+            border: 1px solid #ddd;
+            padding: 1px 4px;
+            border-radius: 3px;
+            box-shadow: 0 1px 0 #ddd;
+        }
+    </style>
+</head>
+<body>
+
+<div class="console-box">
+    <div class="power-meter">
+        <div id="power-level"></div>
+        <div class="meter-label" id="status-text">SYSTEM IDLE</div>
+    </div>
+
+    <div class="time-display" id="clock">00:00:00</div>
+
+    <div class="timeline-box">
+        <span class="label">Continuous Drive Timeline</span>
+        <input type="range" id="seek-slider" min="0" max="1000" value="0">
+    </div>
+
+    <div class="discrete-section">
+        <span class="label">Discrete Volume Matrix</span>
+        <div id="vol-grid" style="display: contents;"></div>
+    </div>
+
+    <div class="discrete-section" style="grid-template-columns: repeat(4, 1fr);">
+        <span class="label">Playback Rate (Fixed Gears)</span>
+        <button class="btn-unit" onclick="setRate(0.5, this)">0.5x</button>
+        <button class="btn-unit active" onclick="setRate(1.0, this)">1.0x</button>
+        <button class="btn-unit" onclick="setRate(1.5, this)">1.5x</button>
+        <button class="btn-unit" onclick="setRate(2.0, this)">2.0x</button>
+    </div>
+
+    <div class="footer-hint">
+        <b>OPERATING INSTRUCTIONS:</b><br>
+        Hold <kbd>D</kbd> to provide forward kinetic energy.<br>
+        Hold <kbd>A</kbd> to reverse kinetic flow.
+    </div>
+</div>
+
+<audio id="main-audio" src="podcast.mp3"></audio>
+
+<script>
+    const audio = document.getElementById('main-audio');
+    const powerLevel = document.getElementById('power-level');
+    const statusText = document.getElementById('status-text');
+    const clock = document.getElementById('clock');
+    const slider = document.getElementById('seek-slider');
+
+    let isDriving = false;
+    let driveDir = 1;
+
+    // 初始化 10 個音量按鈕 (離散控制)
+    const volGrid = document.getElementById('vol-grid');
+    for(let i=1; i<=10; i++) {
+        const b = document.createElement('button');
+        b.className = 'btn-unit' + (i === 5 ? ' active' : '');
+        b.innerText = i*10 + '%';
+        b.onclick = () => {
+            audio.volume = i/10;
+            document.querySelectorAll('#vol-grid .btn-unit').forEach(btn => btn.classList.remove('active'));
+            b.classList.add('active');
+        };
+        volGrid.appendChild(b);
+    }
+
+    // 離散播放速率
+    function setRate(r, el) {
+        audio.playbackRate = r;
+        el.parentNode.querySelectorAll('.btn-unit').forEach(btn => btn.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    // 核心動力循環 (離散變連續)
+    function run() {
+        if(isDriving) {
+            audio.currentTime += (0.12 * driveDir * audio.playbackRate);
+            if(audio.paused) audio.play();
+            
+            powerLevel.style.width = '100%';
+            statusText.innerText = driveDir > 0 ? "KINETIC CHARGING" : "REVERSE CHARGING";
+            
+            slider.value = (audio.currentTime / audio.duration) * 1000;
+            clock.innerText = format(audio.currentTime);
+        } else {
+            if(!audio.paused) audio.pause();
+            powerLevel.style.width = '0%';
+            statusText.innerText = "SYSTEM IDLE";
+        }
+        requestAnimationFrame(run);
+    }
+
+    function format(s) {
+        const h = Math.floor(s/3600);
+        const m = Math.floor((s%3600)/60);
+        const sec = Math.floor(s%60);
+        return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${sec.toString().padStart(2,'0')}`;
+    }
+
+    // 鍵盤監聽
+    window.onkeydown = (e) => {
+        const k = e.key.toLowerCase();
+        if(k === 'd') { isDriving = true; driveDir = 1; }
+        if(k === 'a') { isDriving = true; driveDir = -1; }
+    };
+    window.onkeyup = () => isDriving = false;
+
+    // 滑桿連續控制
+    slider.oninput = () => { audio.currentTime = (slider.value / 1000) * audio.duration; };
+
+    requestAnimationFrame(run);
+</script>
+</body>
+</html>
