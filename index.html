@@ -3,249 +3,279 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tiffany Kinetic Console</title>
+    <title>Tiffany Kinetic Console v3</title>
     <style>
         :root {
             --tiffany: #81D8D0;
             --tiffany-dark: #6abcb4;
-            --bg: #f0f4f4;
+            --tiffany-glow: rgba(129, 216, 208, 0.4);
+            --bg: #eef5f5;
             --panel: #ffffff;
-            --text: #4a5553;
+            --text: #3d4644;
         }
 
         body {
             background-color: var(--bg);
             color: var(--text);
-            font-family: 'Segoe UI', 'Heiti TC', sans-serif;
+            font-family: 'Segoe UI', system-ui, sans-serif;
             display: flex;
             justify-content: center;
             align-items: center;
             height: 100vh;
             margin: 0;
+            overflow: hidden;
         }
 
-        .console-box {
-            width: 480px;
+        .console {
+            width: 440px;
             background: var(--panel);
             padding: 40px;
-            border-radius: 30px;
-            box-shadow: 20px 20px 60px #d1d9d9, -20px -20px 60px #ffffff;
-            border: 1px solid rgba(255,255,255,0.8);
-        }
-
-        /* 頂部動力儀表 */
-        .power-meter {
-            height: 60px;
-            border: 2px solid var(--tiffany);
-            border-radius: 15px;
-            margin-bottom: 25px;
-            position: relative;
-            overflow: hidden;
-            background: #fff;
-        }
-        #power-level {
-            height: 100%;
-            width: 0%;
-            background: var(--tiffany);
-            transition: width 0.1s ease;
-        }
-        .meter-label {
-            position: absolute;
-            width: 100%;
+            border-radius: 40px;
+            box-shadow: 25px 25px 50px #d1dada, -10px -10px 30px #ffffff;
+            border: 1px solid rgba(255,255,255,0.6);
             text-align: center;
-            line-height: 60px;
-            font-weight: bold;
-            letter-spacing: 2px;
-            color: var(--tiffany-dark);
-            mix-blend-mode: difference;
         }
 
-        /* 離散控制組 */
-        .discrete-section {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 8px;
-            margin-bottom: 20px;
-        }
-        .label {
-            grid-column: span 5;
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #999;
-            margin-bottom: 5px;
-            text-align: left;
-        }
-        .btn-unit {
-            background: #f8fbfb;
-            border: 1px solid #e0e8e8;
-            padding: 8px 0;
-            font-size: 0.7rem;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: 0.2s;
-            color: #888;
-        }
-        .btn-unit.active {
-            background: var(--tiffany);
-            color: white;
-            border-color: var(--tiffany);
-            box-shadow: 0 4px 10px rgba(129, 216, 208, 0.4);
-        }
-
-        /* 連續控制：進度條 */
-        .timeline-box {
+        /* 核心動力儀表 */
+        .power-display {
             background: #f8fbfb;
             padding: 20px;
             border-radius: 20px;
+            margin-bottom: 30px;
+            border: 1px inset rgba(0,0,0,0.02);
+        }
+
+        .status-badge {
+            font-size: 0.7rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            color: #999;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .clock {
+            font-size: 2.5rem;
+            font-weight: 200;
+            color: var(--tiffany-dark);
+            margin: 10px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 能量條 */
+        .energy-rail {
+            height: 8px;
+            background: #e0e8e8;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+        #energy-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--tiffany);
+            transition: width 0.1s;
+            box-shadow: 0 0 10px var(--tiffany-glow);
+        }
+
+        /* 離散控制組 */
+        .grid-section {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
             margin-bottom: 25px;
         }
-        input[type=range] {
+        .section-label {
+            grid-column: span 5;
+            text-align: left;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #abb6b6;
+            margin-bottom: 8px;
+        }
+        .node {
+            background: #fff;
+            border: 1px solid #e0e8e8;
+            padding: 10px 0;
+            font-size: 0.7rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #888;
+            font-weight: 600;
+        }
+        .node.active {
+            background: var(--tiffany);
+            color: white;
+            border-color: var(--tiffany);
+            box-shadow: 0 4px 12px var(--tiffany-glow);
+        }
+
+        /* 連續進度條 */
+        .timeline-slider {
             -webkit-appearance: none;
             width: 100%;
             height: 4px;
             background: #e0e8e8;
             border-radius: 2px;
-            outline: none;
+            margin-bottom: 30px;
         }
-        input[type=range]::-webkit-slider-thumb {
+        .timeline-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
-            width: 16px;
-            height: 16px;
+            width: 18px;
+            height: 18px;
             background: var(--tiffany);
-            border-radius: 50%;
-            cursor: pointer;
             border: 3px solid white;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
         }
 
-        .time-display {
-            font-size: 1.8rem;
-            font-weight: 300;
-            color: var(--tiffany-dark);
-            margin: 10px 0;
-        }
-
-        .footer-hint {
+        .instruction {
             font-size: 0.75rem;
             color: #abb6b6;
             line-height: 1.6;
+            background: #fcfdfe;
+            padding: 15px;
+            border-radius: 15px;
         }
         kbd {
-            background: #fff;
-            border: 1px solid #ddd;
-            padding: 1px 4px;
-            border-radius: 3px;
-            box-shadow: 0 1px 0 #ddd;
+            background: white;
+            border: 1px solid #d1dada;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-family: inherit;
+            box-shadow: 0 2px 0 #d1dada;
         }
     </style>
 </head>
 <body>
 
-<div class="console-box">
-    <div class="power-meter">
-        <div id="power-level"></div>
-        <div class="meter-label" id="status-text">SYSTEM IDLE</div>
+<div class="console">
+    <div class="power-display">
+        <span class="status-badge" id="status">KINETIC ENGINE IDLE</span>
+        <div class="clock" id="clock">00:00:00</div>
+        <div class="energy-rail"><div id="energy-fill"></div></div>
     </div>
 
-    <div class="time-display" id="clock">00:00:00</div>
+    <input type="range" id="seek" class="timeline-slider" min="0" max="1000" value="0">
 
-    <div class="timeline-box">
-        <span class="label">Continuous Drive Timeline</span>
-        <input type="range" id="seek-slider" min="0" max="1000" value="0">
+    <div class="grid-section" id="vol-matrix">
+        <span class="section-label">Discrete Volume Matrix</span>
+        </div>
+
+    <div class="grid-section" style="grid-template-columns: repeat(4, 1fr);">
+        <span class="section-label">Engine Output Rate</span>
+        <button class="node" onclick="setR(0.5, this)">0.5x</button>
+        <button class="node active" onclick="setR(1.0, this)">1.0x</button>
+        <button class="node" onclick="setR(1.5, this)">1.5x</button>
+        <button class="node" onclick="setR(2.0, this)">2.0x</button>
     </div>
 
-    <div class="discrete-section">
-        <span class="label">Discrete Volume Matrix</span>
-        <div id="vol-grid" style="display: contents;"></div>
-    </div>
-
-    <div class="discrete-section" style="grid-template-columns: repeat(4, 1fr);">
-        <span class="label">Playback Rate (Fixed Gears)</span>
-        <button class="btn-unit" onclick="setRate(0.5, this)">0.5x</button>
-        <button class="btn-unit active" onclick="setRate(1.0, this)">1.0x</button>
-        <button class="btn-unit" onclick="setRate(1.5, this)">1.5x</button>
-        <button class="btn-unit" onclick="setRate(2.0, this)">2.0x</button>
-    </div>
-
-    <div class="footer-hint">
-        <b>OPERATING INSTRUCTIONS:</b><br>
-        Hold <kbd>D</kbd> to provide forward kinetic energy.<br>
-        Hold <kbd>A</kbd> to reverse kinetic flow.
+    <div class="instruction">
+        <strong>Manual Drive Mode:</strong><br>
+        Hold <kbd>D</kbd> Forward Inject | Hold <kbd>A</kbd> Reverse Inject
     </div>
 </div>
 
-<audio id="main-audio" src="podcast.mp3"></audio>
+<audio id="audio" src="podcast.mp3" preload="auto"></audio>
 
 <script>
-    const audio = document.getElementById('main-audio');
-    const powerLevel = document.getElementById('power-level');
-    const statusText = document.getElementById('status-text');
+    const audio = document.getElementById('audio');
     const clock = document.getElementById('clock');
-    const slider = document.getElementById('seek-slider');
+    const energy = document.getElementById('energy-fill');
+    const status = document.getElementById('status');
+    const seek = document.getElementById('seek');
 
-    let isDriving = false;
-    let driveDir = 1;
+    let isD = false; // Forward
+    let isA = false; // Reverse
 
-    // 初始化 10 個音量按鈕 (離散控制)
-    const volGrid = document.getElementById('vol-grid');
+    // 1. 產生音量矩陣 (連續變離散)
+    const volMatrix = document.getElementById('vol-matrix');
     for(let i=1; i<=10; i++) {
-        const b = document.createElement('button');
-        b.className = 'btn-unit' + (i === 5 ? ' active' : '');
-        b.innerText = i*10 + '%';
-        b.onclick = () => {
-            audio.volume = i/10;
-            document.querySelectorAll('#vol-grid .btn-unit').forEach(btn => btn.classList.remove('active'));
-            b.classList.add('active');
+        const btn = document.createElement('button');
+        btn.className = 'node' + (i === 6 ? ' active' : '');
+        btn.innerText = (i * 10) + '%';
+        btn.onclick = () => {
+            audio.volume = i / 10;
+            document.querySelectorAll('#vol-matrix .node').forEach(n => n.classList.remove('active'));
+            btn.classList.add('active');
         };
-        volGrid.appendChild(b);
+        volMatrix.appendChild(btn);
     }
 
-    // 離散播放速率
-    function setRate(r, el) {
+    // 2. 離散速率控制
+    function setR(r, el) {
         audio.playbackRate = r;
-        el.parentNode.querySelectorAll('.btn-unit').forEach(btn => btn.classList.remove('active'));
+        el.parentNode.querySelectorAll('.node').forEach(n => n.classList.remove('active'));
         el.classList.add('active');
     }
 
-    // 核心動力循環 (離散變連續)
-    function run() {
-        if(isDriving) {
-            audio.currentTime += (0.12 * driveDir * audio.playbackRate);
-            if(audio.paused) audio.play();
-            
-            powerLevel.style.width = '100%';
-            statusText.innerText = driveDir > 0 ? "KINETIC CHARGING" : "REVERSE CHARGING";
-            
-            slider.value = (audio.currentTime / audio.duration) * 1000;
-            clock.innerText = format(audio.currentTime);
-        } else {
-            if(!audio.paused) audio.pause();
-            powerLevel.style.width = '0%';
-            statusText.innerText = "SYSTEM IDLE";
+    // 3. 核心驅動引擎 (離散按鍵變連續播放)
+    function loop() {
+        if (isD) {
+            // 前進：原生流暢播放
+            if (audio.paused) audio.play().catch(()=>{});
+            updateUI("CHARGING FORWARD", "100%");
+        } 
+        else if (isA) {
+            // 後退：快速抽樣回溯
+            audio.pause();
+            audio.currentTime -= (0.2 * audio.playbackRate);
+            updateUI("REVERSING FLOW", "100%");
+        } 
+        else {
+            // 停機
+            if (!audio.paused) audio.pause();
+            updateUI("ENGINE IDLE", "0%");
         }
-        requestAnimationFrame(run);
+        
+        // 更新時鐘與拉桿 (同步連續數據)
+        if (!isNaN(audio.duration)) {
+            const p = (audio.currentTime / audio.duration) * 1000;
+            seek.value = p;
+            clock.innerText = formatTime(audio.currentTime);
+        }
+        
+        requestAnimationFrame(loop);
     }
 
-    function format(s) {
+    function updateUI(txt, width) {
+        status.innerText = txt;
+        energy.style.width = width;
+        status.style.color = (width === "0%") ? "#999" : "var(--tiffany-dark)";
+    }
+
+    function formatTime(s) {
         const h = Math.floor(s/3600);
         const m = Math.floor((s%3600)/60);
         const sec = Math.floor(s%60);
         return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${sec.toString().padStart(2,'0')}`;
     }
 
-    // 鍵盤監聽
+    // 4. 監聽物理按鍵
     window.onkeydown = (e) => {
         const k = e.key.toLowerCase();
-        if(k === 'd') { isDriving = true; driveDir = 1; }
-        if(k === 'a') { isDriving = true; driveDir = -1; }
+        if (k === 'd') isD = true;
+        if (k === 'a') isA = true;
     };
-    window.onkeyup = () => isDriving = false;
+    window.onkeyup = (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'd') isD = false;
+        if (k === 'a') isA = false;
+    };
 
-    // 滑桿連續控制
-    slider.oninput = () => { audio.currentTime = (slider.value / 1000) * audio.duration; };
+    // 手動拖動進度 (連續控制)
+    seek.oninput = () => {
+        if (audio.duration) audio.currentTime = (seek.value / 1000) * audio.duration;
+    };
 
-    requestAnimationFrame(run);
+    // 啟動
+    requestAnimationFrame(loop);
+
+    // 點擊頁面解鎖音訊 (瀏覽器安全要求)
+    document.body.onclick = () => { if(audio.paused) audio.play().then(()=>audio.pause()); };
 </script>
 </body>
 </html>
